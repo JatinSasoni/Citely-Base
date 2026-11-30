@@ -71,6 +71,11 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      CHAT_MODEL: ${CHAT_MODEL:?set CHAT_MODEL in .env}
+      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY in .env}
+      EMAIL_FROM: ${EMAIL_FROM:-Citely <citely@jatinsasoni.in>}
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
     depends_on:
       migrate:
@@ -124,11 +129,12 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      CHAT_MODEL: ${CHAT_MODEL:?set CHAT_MODEL in .env}
       RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY in .env}
       EMAIL_FROM: ${EMAIL_FROM:-Citely <citely@jatinsasoni.in>}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
-      APP_URL: http://localhost
-
+      APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
     depends_on:
       migrate:
         condition: service_completed_successfully

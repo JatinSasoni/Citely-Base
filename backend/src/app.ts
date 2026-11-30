@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import type { Request, Response } from "express";
 import { prisma } from "./lib/prisma.js";
 import authRouter from "./routes/authRoute.js";
@@ -10,6 +11,18 @@ import widgetRouter from "./routes/widgetRoute.js";
 import invitationRouter from "./routes/invitationRoute.js";
 
 export const app = express();
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    },
+    // X-Frame-Options can't express "these websites only", and the widget frame must be
+    // embeddable on customer sites. frame-ancestors (in the CSP) does that job instead.
+    frameguard: false,
+  }),
+);
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
