@@ -46,27 +46,38 @@ cd frontend && npm ci && cd ..
 
 `npm ci` installs exactly what's in `package-lock.json` (same as CI and Docker).
 
-### The two `.env` files (never committed)
+### The three `.env` files (never committed)
 
 | File | Read by | Contains |
 | --- | --- | --- |
 | `.env` (repo root) | `docker compose` | Only the **secrets** compose fills in |
-| `backend/.env` | `npm run dev`, `npm run dev:worker`, Prisma CLI | Everything the backend needs, with `localhost` addresses |
+| `backend/.env` | `npm run dev`, `npm run dev:worker`, Prisma CLI, eval scripts | Everything the backend needs, with `localhost` addresses |
+| `frontend/.env` | Vite (`npm run dev`, `npm run build`) | Public values baked into the browser code (`VITE_*`) |
 
 Copy the examples and fill them in:
 
 ```bash
 cp .env.example .env
 cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Root `.env` keys: `POSTGRES_PASSWORD`, `JWT_SECRET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `OPENAI_API_KEY`.
+Root `.env` keys: `POSTGRES_PASSWORD`, `JWT_SECRET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `OPENAI_API_KEY`,
+`CHAT_MODEL`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `GOOGLE_CLIENT_ID`, and optionally
+`SENTRY_DSN` (Express project) and `VITE_SENTRY_DSN` (React project).
 
 `backend/.env` keys: `DATABASE_URL` (port **5433**), `JWT_SECRET`, `ACCESS_TOKEN_TTL`,
 `REFRESH_TOKEN_TTL_DAYS`, `S3_*` (endpoint `http://localhost:9000`), `REDIS_URL=redis://localhost:6379`,
-`OPENAI_API_KEY`, `PORT`, `NODE_ENV`.
+`OPENAI_API_KEY`, `CHAT_MODEL` (e.g. `gpt-4.1-mini`), `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`,
+`APP_URL=http://localhost:5173` (links in emails), `GOOGLE_CLIENT_ID`, `PORT`, `NODE_ENV`, optional `SENTRY_DSN`.
 
-- `S3_ACCESS_KEY` / `S3_SECRET_KEY` and `OPENAI_API_KEY` must be **the same in both files**.
+`frontend/.env` keys: `VITE_GOOGLE_CLIENT_ID` (same value as `GOOGLE_CLIENT_ID`; without it the
+"Continue with Google" button simply doesn't show), optional `VITE_SENTRY_DSN`.
+
+- `S3_ACCESS_KEY` / `S3_SECRET_KEY`, `OPENAI_API_KEY` and `GOOGLE_CLIENT_ID` must be **the same everywhere**.
+- Never put the Google **client secret** anywhere: the sign-in flow doesn't use it.
+- Sentry DSNs are optional: leave them out and error reporting is simply off. The API/worker use the
+  **Express** project's DSN, the browser app the **React** project's.
 - Generate a JWT secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 - Fixed internal addresses (`redis://redis:6379`, `http://storage:9000`) are written directly in
   `docker-compose.yml`, not in `.env`.
@@ -94,12 +105,14 @@ docker compose ps                                  # redis should say (healthy)
 # terminal 1: API on http://localhost:3000
 cd backend && npm run dev
 
-# terminal 2: worker (processes uploaded documents)
+# terminal 2: worker (processes uploaded documents AND sends emails)
 cd backend && npm run dev:worker
 
 # terminal 3: frontend on http://localhost:5173
 cd frontend && npm run dev
 ```
+
+Testing the website widget needs two more terminals: see **Website widget (local test)** below.
 
 `tsx watch` (API, worker) and Vite (frontend) reload automatically when you save a file.
 
@@ -110,6 +123,44 @@ cd frontend && npm run dev
 - `Ctrl+C` in each terminal (the API and worker shut down gracefully).
 - Services: `docker compose stop redis storage` and `docker stop knowledge-ops-db`
   (data is kept; start them again with the commands above).
+
+### Website widget (local test)
+
+The widget is two pieces: `widget.js` (the chat bubble, served by Vite from `frontend/public/`) and the
+chat inside the bubble (`/widget/embed.js`, built separately). `frontend/widget-demo/` is a pretend
+customer website to try it on.
+
+```bash
+# terminal 4: rebuild the widget's chat app whenever you edit it (or once: npm run build:widget)
+cd frontend && npm run dev:widget
+
+# terminal 5: the pretend customer website on http://localhost:5500
+cd frontend && npx http-server widget-demo -p 5500 -c-1
+```
+
+1. In the app: a **Public** workspace with a Ready document → **Settings → Website widget** → create a
+   key whose websites include `http://localhost:5500` → **Copy** the snippet.
+2. Paste the snippet over the `<script>` line in `frontend/widget-demo/index.html`
+   (keep your key out of commits: don't `git add` that file).
+3. Open http://localhost:5500 and click the bubble.
+
+| Symptom | Cause |
+| --- | --- |
+| No bubble | terminal 3 not running, or the key in the demo page is wrong |
+| Bubble opens a blank window | `embed.js` not built: run terminal 4 (or `npm run build:widget`) |
+| Console error mentioning `frame-ancestors` | the key's websites don't include exactly `http://localhost:5500` |
+| "This chat isn't available" | key revoked, or the workspace is Private |
+
+### Evals (measure answer quality)
+
+```bash
+cd backend
+npm run eval:retrieval -- <workspaceId>   # does search find the right passage? (Hit@1, Hit@5, MRR)
+npm run eval:answers -- <workspaceId>     # are answers correct, cited, grounded? (uses OpenAI, ~1 cent)
+```
+
+Test questions live in `backend/eval/retrieval.json` and `backend/eval/answers.json`. Compare a model
+for one run: `CHAT_MODEL=gpt-4.1 npm run eval:answers -- <workspaceId>`.
 
 ---
 

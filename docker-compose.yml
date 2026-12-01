@@ -71,7 +71,13 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      CHAT_MODEL: ${CHAT_MODEL:?set CHAT_MODEL in .env}
+      RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY in .env}
+      EMAIL_FROM: ${EMAIL_FROM:-Citely <citely@jatinsasoni.in>}
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -85,6 +91,7 @@ services:
       context: ./frontend
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID} # same id as the API's, from the root .env
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-} # the React project's DSN (not the API's)
     restart: unless-stopped
     ports:
       - "8080:80"
@@ -108,7 +115,7 @@ services:
   worker:
     build: ./backend
     restart: unless-stopped
-    command: ["node", "dist/worker.js"]
+    command: ["node", "--import", "./dist/instrument.js", "dist/worker.js"]
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -124,11 +131,13 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      CHAT_MODEL: ${CHAT_MODEL:?set CHAT_MODEL in .env}
       RESEND_API_KEY: ${RESEND_API_KEY:?set RESEND_API_KEY in .env}
       EMAIL_FROM: ${EMAIL_FROM:-Citely <citely@jatinsasoni.in>}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
-      APP_URL: http://localhost
-
+      APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

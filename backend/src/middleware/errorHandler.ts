@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { AppError } from "../util/AppError.js";
 import { ZodError } from "zod";
@@ -65,6 +66,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
 
   console.error(`[${req.method} ${req.originalUrl}]`, err);
+  Sentry.captureException(err); // only unexpected errors reach this line
+
   return res.status(500).json({
     error: {
       code: "INTERNAL_ERROR",

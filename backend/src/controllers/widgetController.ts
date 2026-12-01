@@ -44,8 +44,17 @@ export const widgetFrame = asyncHandler(async (req, res) => {
 
   res.setHeader(
     "Content-Security-Policy",
-    `frame-ancestors ${widget.widgetKey.allowedOrigins.join(" ")}`,
+    [
+      `frame-ancestors ${widget.widgetKey.allowedOrigins.join(" ")}`,
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // the widget injects its CSS
+      "font-src https://fonts.gstatic.com",
+      "img-src 'self'",
+      "connect-src 'self'",
+    ].join("; "),
   );
+
   res.setHeader("Cache-Control", "no-store"); // a revoked key must stop working at once
 
   // The widget app (built in W4) reads its settings from this element.

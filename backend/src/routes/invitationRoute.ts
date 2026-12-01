@@ -3,10 +3,22 @@ import { acceptInvitation, previewInvitation } from "../controllers/invitationCo
 import { requireAuth } from "../middleware/requireAuth.js";
 import { validate } from "../middleware/validate.js";
 import { InvitationTokenSchema } from "../schemas/invitation.js";
+import { invitationLimit } from "../middleware/rateLimits.js";
 
 const invitationRouter = Router();
 
-invitationRouter.post("/preview", validate(InvitationTokenSchema), previewInvitation);
-invitationRouter.post("/accept", requireAuth, validate(InvitationTokenSchema), acceptInvitation);
+invitationRouter.post(
+  "/preview",
+  invitationLimit,
+  validate(InvitationTokenSchema),
+  previewInvitation,
+);
+invitationRouter.post(
+  "/accept",
+  invitationLimit,
+  requireAuth,
+  validate(InvitationTokenSchema),
+  acceptInvitation,
+);
 
 export default invitationRouter;
