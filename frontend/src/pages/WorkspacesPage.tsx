@@ -20,7 +20,6 @@ function takePendingName() {
 }
 
 export function WorkspacesPage() {
-
   const workspaces = useWorkspaces();
   const list = workspaces.data ?? [];
   const [searchParams, setSearchParams] = useSearchParams();
