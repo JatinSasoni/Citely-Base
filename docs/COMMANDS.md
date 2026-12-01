@@ -63,18 +63,21 @@ cp frontend/.env.example frontend/.env
 ```
 
 Root `.env` keys: `POSTGRES_PASSWORD`, `JWT_SECRET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `OPENAI_API_KEY`,
-`CHAT_MODEL`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `GOOGLE_CLIENT_ID`.
+`CHAT_MODEL`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `GOOGLE_CLIENT_ID`, and optionally
+`SENTRY_DSN` (Express project) and `VITE_SENTRY_DSN` (React project).
 
 `backend/.env` keys: `DATABASE_URL` (port **5433**), `JWT_SECRET`, `ACCESS_TOKEN_TTL`,
 `REFRESH_TOKEN_TTL_DAYS`, `S3_*` (endpoint `http://localhost:9000`), `REDIS_URL=redis://localhost:6379`,
 `OPENAI_API_KEY`, `CHAT_MODEL` (e.g. `gpt-4.1-mini`), `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`,
-`APP_URL=http://localhost:5173` (links in emails), `GOOGLE_CLIENT_ID`, `PORT`, `NODE_ENV`.
+`APP_URL=http://localhost:5173` (links in emails), `GOOGLE_CLIENT_ID`, `PORT`, `NODE_ENV`, optional `SENTRY_DSN`.
 
 `frontend/.env` keys: `VITE_GOOGLE_CLIENT_ID` (same value as `GOOGLE_CLIENT_ID`; without it the
-"Continue with Google" button simply doesn't show).
+"Continue with Google" button simply doesn't show), optional `VITE_SENTRY_DSN`.
 
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY`, `OPENAI_API_KEY` and `GOOGLE_CLIENT_ID` must be **the same everywhere**.
 - Never put the Google **client secret** anywhere: the sign-in flow doesn't use it.
+- Sentry DSNs are optional: leave them out and error reporting is simply off. The API/worker use the
+  **Express** project's DSN, the browser app the **React** project's.
 - Generate a JWT secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 - Fixed internal addresses (`redis://redis:6379`, `http://storage:9000`) are written directly in
   `docker-compose.yml`, not in `.env`.

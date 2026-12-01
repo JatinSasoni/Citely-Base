@@ -91,6 +91,7 @@ services:
       context: ./frontend
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID} # same id as the API's, from the root .env
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-} # the React project's DSN (not the API's)
     restart: unless-stopped
     ports:
       - "8080:80"

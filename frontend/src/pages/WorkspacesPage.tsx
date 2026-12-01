@@ -20,15 +20,9 @@ function takePendingName() {
 }
 
 export function WorkspacesPage() {
+
   const workspaces = useWorkspaces();
   const list = workspaces.data ?? [];
-
-  /*
-   * The "create" dialog is open when:
-   * - the URL has ?new=1 (the sidebar's "New workspace" link), or
-   * - a name typed on the home page is waiting ("Name your first workspace…"), or
-   * - the "New workspace" button here was clicked.
-   */
   const [searchParams, setSearchParams] = useSearchParams();
   const [pendingName] = useState(takePendingName);
   const [open, setOpen] = useState(pendingName !== "");
