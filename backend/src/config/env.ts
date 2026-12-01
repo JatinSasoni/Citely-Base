@@ -24,6 +24,7 @@ const envSchema = z.object({
   EMAIL_REPLY_TO: z.email().optional(), // replies go to a real inbox (Zoho)
   APP_URL: z.url().default("http://localhost:5173"),
   GOOGLE_CLIENT_ID: z.string().endsWith(".apps.googleusercontent.com"),
+  SENTRY_DSN: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

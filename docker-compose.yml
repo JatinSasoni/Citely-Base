@@ -77,6 +77,7 @@ services:
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -113,7 +114,7 @@ services:
   worker:
     build: ./backend
     restart: unless-stopped
-    command: ["node", "dist/worker.js"]
+    command: ["node", "--import", "./dist/instrument.js", "dist/worker.js"]
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -135,6 +136,7 @@ services:
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       APP_URL: http://localhost:8080 # where the Docker web app runs (links in emails)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

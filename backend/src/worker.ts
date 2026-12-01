@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 import { prisma } from "./lib/prisma.js";
 import { Worker } from "bullmq";
 import { redis, type EmailJob, type IngestJob } from "./lib/queue.js";
@@ -15,9 +16,14 @@ const emailWorker = new Worker<EmailJob>("email", (job) => sendEmailNow(job.data
 });
 
 emailWorker.on("completed", (job) => console.log(`Email ${job.id} sent to ${job.data.to}`));
-emailWorker.on("failed", (job, error) =>
-  console.log(`Email ${job?.id} attempt ${job?.attemptsMade} failed: ${error.message}`),
-);
+emailWorker.on("failed", (job, error) => {
+  console.log(`Email ${job?.id} attempt ${job?.attemptsMade} failed: ${error.message}`);
+
+  // Report only after the LAST attempt: earlier failures may still succeed on retry.
+  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+    Sentry.captureException(error, { tags: { queue: "email" }, extra: { jobId: job.id } });
+  }
+});
 
 // After the LAST attempt fails, record a readable reason on the document
 worker.on("failed", async (job, error) => {
@@ -27,6 +33,13 @@ worker.on("failed", async (job, error) => {
   console.log(`Job ${job.id} attempt ${job.attemptsMade}/${attempts} failed: ${error.message}`);
 
   if (job.attemptsMade < attempts && !unrecoverable) return;
+  if (!unrecoverable) {
+    // a bad file is the user's problem; failing after every retry is ours
+    Sentry.captureException(error, {
+      tags: { queue: "ingest" },
+      extra: { jobId: job.id, documentId: job.data.documentId },
+    });
+  }
 
   await prisma.document.updateMany({
     where: { id: job.data.documentId },
@@ -48,6 +61,7 @@ emailWorker.on("ready", () => console.log("Email worker ready, waiting for email
 async function shutdown() {
   await Promise.all([worker.close(), emailWorker.close()]);
   await prisma.$disconnect();
+  await Sentry.close(2000);
   process.exit(0);
 }
 process.on("SIGTERM", () => void shutdown());
